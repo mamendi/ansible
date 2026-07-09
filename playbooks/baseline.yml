@@ -1,0 +1,6 @@
+---
+- name: RHEL 9 Baseline Configuration
+  hosts: all
+  become: true
+  roles:
+    - role: baseline

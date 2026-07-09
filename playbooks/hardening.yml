@@ -1,0 +1,20 @@
+---
+- name: Apply CIS Hardening Baseline (community role)
+  hosts: all
+  become: true
+  vars:
+    rhel9cis_level_1: true
+    rhel9cis_level_2: false
+  roles:
+    - role: ansible-lockdown.rhel9_cis
+
+# --- Alternative using Red Hat-supported, RPM-packaged content ---
+# Requires: dnf install rhel-system-roles
+#
+# - name: Apply hardening via rhel-system-roles
+#   hosts: all
+#   become: true
+#   vars:
+#     security_policy: stig   # or pci-dss, ospp
+#   roles:
+#     - rhel-system-roles.security_policy

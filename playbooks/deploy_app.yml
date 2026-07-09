@@ -1,0 +1,67 @@
+---
+- name: Deploy Web Application
+  hosts: web_servers
+  become: true
+  serial: "30%"
+  max_fail_percentage: 0
+  vars:
+    app_version: "2.4.1"
+    app_dir: /opt/myapp
+
+  tasks:
+    - name: Remove from LB pool
+      ansible.builtin.uri:
+        url: "https://lb.example.com/api/pool/remove/{{ inventory_hostname }}"
+        method: POST
+      delegate_to: localhost
+      failed_when: false
+
+    - name: Stop application service
+      ansible.builtin.systemd:
+        name: myapp
+        state: stopped
+
+    - name: Pull new release artifact
+      ansible.builtin.get_url:
+        url: "https://artifacts.example.com/myapp/{{ app_version }}/myapp.tar.gz"
+        dest: "/tmp/myapp-{{ app_version }}.tar.gz"
+        checksum: "sha256:{{ lookup('url', 'https://artifacts.example.com/myapp/' + app_version + '/SHA256SUM') }}"
+
+    - name: Extract release
+      ansible.builtin.unarchive:
+        src: "/tmp/myapp-{{ app_version }}.tar.gz"
+        dest: "{{ app_dir }}"
+        remote_src: true
+
+    - name: Update systemd unit if changed
+      ansible.builtin.template:
+        src: myapp.service.j2
+        dest: /etc/systemd/system/myapp.service
+      notify: reload systemd
+
+    - name: Start application
+      ansible.builtin.systemd:
+        name: myapp
+        state: started
+        enabled: true
+
+    - name: Wait for app health endpoint
+      ansible.builtin.uri:
+        url: "http://localhost:8080/health"
+        status_code: 200
+      retries: 10
+      delay: 5
+      register: health
+      until: health.status == 200
+
+    - name: Re-add to LB pool
+      ansible.builtin.uri:
+        url: "https://lb.example.com/api/pool/add/{{ inventory_hostname }}"
+        method: POST
+      delegate_to: localhost
+      failed_when: false
+
+  handlers:
+    - name: reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true

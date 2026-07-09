@@ -1,0 +1,7 @@
+---
+# Master playbook -- runs baseline + team access on every host.
+# Patch/hardening/deploy are kept separate since they're run on
+# different schedules and often against subsets via --limit.
+
+- import_playbook: baseline.yml
+- import_playbook: team_access.yml

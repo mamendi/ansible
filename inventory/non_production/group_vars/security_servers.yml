@@ -1,0 +1,10 @@
+---
+team_name: security
+team_admin_group: security_admins
+team_sudo_nopasswd: true  # relaxed in non-prod; prod requires a password
+
+team_admin_users:
+  - name: rwilliams
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyReplaceMe rwilliams@laptop"
+  - name: tnguyen
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyReplaceMe tnguyen@laptop"

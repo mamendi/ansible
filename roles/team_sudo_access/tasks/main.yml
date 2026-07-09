@@ -1,0 +1,53 @@
+---
+- name: Assert required vars are set
+  ansible.builtin.assert:
+    that:
+      - team_name is defined
+      - team_admin_group is defined
+    fail_msg: >
+      team_name and team_admin_group must be defined via group_vars
+      for this host's team group (devops_servers / security_servers /
+      postgres_servers).
+
+- name: "[{{ team_name }}] Create team admin group"
+  ansible.builtin.group:
+    name: "{{ team_admin_group }}"
+    state: present
+
+- name: "[{{ team_name }}] Create/maintain team admin users"
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    groups: "{{ team_admin_group }}"
+    append: true
+    shell: /bin/bash
+    create_home: true
+    state: present
+  loop: "{{ team_admin_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: "[{{ team_name }}] Deploy SSH authorized keys"
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ item.key }}"
+    state: present
+  loop: "{{ team_admin_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: "[{{ team_name }}] Configure scoped sudoers file"
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "/etc/sudoers.d/{{ team_name }}_team"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+
+- name: "[{{ team_name }}] Warn if user list is empty (would leave stale sudoers with no members)"
+  ansible.builtin.debug:
+    msg: >
+      WARNING: team_admin_users is empty for {{ team_name }} on
+      {{ inventory_hostname }}. The sudoers file was still written but
+      grants access to an empty/group-only rule -- double check intent.
+  when: team_admin_users | length == 0

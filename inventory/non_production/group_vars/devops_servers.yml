@@ -1,0 +1,10 @@
+---
+team_name: devops
+team_admin_group: devops_admins
+team_sudo_nopasswd: true
+
+team_admin_users:
+  - name: jdoe
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyReplaceMe jdoe@laptop"
+  - name: asmith
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyReplaceMe asmith@laptop"

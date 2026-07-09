@@ -1,0 +1,7 @@
+# Managed by Ansible -- DO NOT EDIT MANUALLY.
+# Changes will be overwritten on the next Ansible run.
+#
+# Team: {{ team_name }}
+# Source group_vars: inventory/{{ environment_tier }}/group_vars/{{ team_name }}_servers.yml
+#
+%{{ team_admin_group }} ALL=(ALL) {{ 'NOPASSWD: ' if team_sudo_nopasswd else '' }}ALL

@@ -1,0 +1,11 @@
+---
+collections:
+  - name: ansible.posix
+  - name: community.general
+
+roles:
+  # Community-maintained CIS hardening role for RHEL 9.
+  # Alternative: use the RPM-packaged `rhel-system-roles.security_policy`
+  # (installed via `dnf install rhel-system-roles`) instead of this if you
+  # prefer Red Hat-supported content -- see playbooks/hardening.yml.
+  - name: ansible-lockdown.rhel9_cis

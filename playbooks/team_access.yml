@@ -1,0 +1,24 @@
+---
+# Applies team_sudo_access role to each team's own group of hosts.
+# group_vars/<team>_servers.yml supplies team_name, team_admin_group,
+# team_admin_users, team_sudo_nopasswd automatically based on which
+# inventory group the host is in -- so DevOps users/sudoers only ever
+# land on devops_servers, Security only on security_servers, etc.
+
+- name: Configure DevOps team sudo access
+  hosts: devops_servers
+  become: true
+  roles:
+    - role: team_sudo_access
+
+- name: Configure Security team sudo access
+  hosts: security_servers
+  become: true
+  roles:
+    - role: team_sudo_access
+
+- name: Configure Postgres team sudo access
+  hosts: postgres_servers
+  become: true
+  roles:
+    - role: team_sudo_access

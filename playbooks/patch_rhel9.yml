@@ -1,0 +1,50 @@
+---
+- name: Rolling RHEL 9 Patching
+  hosts: web_servers:app_servers:db_servers:security_appliances
+  become: true
+  serial: 1
+  max_fail_percentage: 0
+
+  pre_tasks:
+    - name: Remove node from load balancer pool (if applicable)
+      ansible.builtin.uri:
+        url: "https://lb.example.com/api/pool/remove/{{ inventory_hostname }}"
+        method: POST
+        status_code: 200
+      delegate_to: localhost
+      when: "'web_servers' in group_names"
+      failed_when: false
+
+  tasks:
+    - name: Update all packages via dnf
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        exclude: kernel*
+      register: dnf_result
+
+    - name: Check if reboot is needed
+      ansible.builtin.command: needs-restarting -r
+      register: needs_restart
+      failed_when: false
+      changed_when: false
+
+    - name: Reboot if required
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+        msg: "Reboot triggered by Ansible patching"
+      when: needs_restart.rc == 1
+
+    - name: Wait for SSH to come back
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+  post_tasks:
+    - name: Re-add node to load balancer pool (if applicable)
+      ansible.builtin.uri:
+        url: "https://lb.example.com/api/pool/add/{{ inventory_hostname }}"
+        method: POST
+        status_code: 200
+      delegate_to: localhost
+      when: "'web_servers' in group_names"
+      failed_when: false

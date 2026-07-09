@@ -1,0 +1,37 @@
+---
+- name: Configure firewalld rules - web tier
+  hosts: web_servers
+  become: true
+  vars:
+    fw_services: [http, https]
+    fw_ports: ["8080/tcp"]
+  tasks:
+    - name: Open required services
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ fw_services }}"
+
+    - name: Open required ports
+      ansible.posix.firewalld:
+        port: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ fw_ports }}"
+
+- name: Configure firewalld rules - db tier
+  hosts: db_servers
+  become: true
+  vars:
+    fw_ports: ["5432/tcp"]
+  tasks:
+    - name: Open postgres port
+      ansible.posix.firewalld:
+        port: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ fw_ports }}"

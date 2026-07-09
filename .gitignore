@@ -1,0 +1,9 @@
+*.retry
+.vault_pass*
+*.pyc
+__pycache__/
+.vagrant/
+*.swp
+/tmp/ansible_facts_cache/
+.DS_Store
+{inventory/

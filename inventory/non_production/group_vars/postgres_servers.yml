@@ -1,0 +1,10 @@
+---
+team_name: postgres
+team_admin_group: postgres_admins
+team_sudo_nopasswd: true
+
+team_admin_users:
+  - name: mchen
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyReplaceMe mchen@laptop"
+  - name: kpatel
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyReplaceMe kpatel@laptop"

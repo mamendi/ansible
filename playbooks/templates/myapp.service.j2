@@ -1,0 +1,14 @@
+[Unit]
+Description=MyApp
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory={{ app_dir }}
+ExecStart={{ app_dir }}/bin/myapp
+Restart=on-failure
+User=myapp
+Group=myapp
+
+[Install]
+WantedBy=multi-user.target

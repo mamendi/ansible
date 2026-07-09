@@ -1,0 +1,47 @@
+---
+- name: SolarWinds Install
+  hosts: all
+  become: true
+  vars:
+    snmp_packages:
+      - net-snmp
+      - net-snmp-utils
+      - net-snmp-devel
+    snmpv3_user: snmpadmin
+    snmpv3_auth_pass: "Password"
+    snmpv3_priv_pass: "value"
+
+  tasks:
+    - name: Install net-snmp packages
+      ansible.builtin.dnf:
+        name: "{{ snmp_packages }}"
+        state: present
+
+    - name: Check if SNMPv3 user already exists
+      ansible.builtin.command:
+        cmd: grep -q "{{ snmpv3_user }}" /var/lib/net-snmp/snmpd.conf
+      register: snmpv3_user_check
+      changed_when: false
+      failed_when: false
+
+    - name: Stop snmpd before creating SNMPv3 user
+      ansible.builtin.systemd:
+        name: snmpd
+        state: stopped
+      when: snmpv3_user_check.rc != 0
+
+    - name: Create SNMPv3 user
+      ansible.builtin.command:
+        cmd: >-
+          net-snmp-config --create-snmpv3-user -ro
+          -A '{{ snmpv3_auth_pass }}' -a SHA
+          -X '{{ snmpv3_priv_pass }}' -x AES
+          {{ snmpv3_user }}
+      when: snmpv3_user_check.rc != 0
+      no_log: true
+
+    - name: Enable and start snmpd
+      ansible.builtin.systemd:
+        name: snmpd
+        enabled: true
+        state: started
