@@ -7,9 +7,27 @@
       - net-snmp
       - net-snmp-utils
       - net-snmp-devel
-    snmpv3_user: snmpadmin
-    snmpv3_auth_pass: "Password"
-    snmpv3_priv_pass: "value"
+
+  # snmpv3_user / snmpv3_auth_pass / snmpv3_priv_pass are intentionally
+  # NOT defined here. They come from
+  # inventory/<env>/group_vars/all/vars.yml, which resolves them from the
+  # encrypted vault.yml beside it. Defining them in this play would
+  # silently win over the vault -- play vars outrank inventory vars.
+
+  pre_tasks:
+    - name: Assert SNMPv3 credentials are available from the vault
+      ansible.builtin.assert:
+        that:
+          - snmpv3_user is defined and snmpv3_user | length > 0
+          - snmpv3_auth_pass is defined and snmpv3_auth_pass | length >= 8
+          - snmpv3_priv_pass is defined and snmpv3_priv_pass | length >= 8
+        fail_msg: >-
+          SNMPv3 credentials are missing or too short. net-snmp requires
+          auth and privacy passphrases of at least 8 characters. Check that
+          group_vars/all/vault.yml is decrypting -- run with
+          --vault-password-file, or use the Makefile targets which pass it
+          for you.
+        quiet: true
 
   tasks:
     - name: Install net-snmp packages
@@ -23,6 +41,7 @@
       register: snmpv3_user_check
       changed_when: false
       failed_when: false
+      no_log: true  # the username is vaulted; keep it out of -v output
 
     - name: Stop snmpd before creating SNMPv3 user
       ansible.builtin.systemd:

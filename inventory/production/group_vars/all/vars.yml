@@ -1,0 +1,29 @@
+---
+ansible_user: ansible_svc
+ansible_python_interpreter: /usr/bin/python3.9
+
+environment_tier: production
+timezone: "America/Chicago"
+
+ntp_servers:
+  - 0.rhel.pool.ntp.org
+  - 1.rhel.pool.ntp.org
+
+baseline_packages:
+  - chrony
+  - vim-enhanced
+  - tmux
+  - rsync
+  - tar
+  - bash-completion
+  - policycoreutils-python-utils
+  - firewalld
+
+# ---- SNMPv3 credentials for SolarWinds polling ----
+# The real values live encrypted in the sibling vault.yml as vault_*.
+# This indirection is deliberate: the variable names stay greppable and
+# reviewable in plaintext here, while only the values are encrypted.
+# Never put the literal credentials in this file.
+snmpv3_user: "{{ vault_snmpv3_user }}"
+snmpv3_auth_pass: "{{ vault_snmpv3_auth_pass }}"
+snmpv3_priv_pass: "{{ vault_snmpv3_priv_pass }}"

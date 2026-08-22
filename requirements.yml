@@ -2,6 +2,10 @@
 collections:
   - name: ansible.posix
   - name: community.general
+  # Provides the `theforeman.foreman.foreman` inventory plugin used by
+  # inventory/{production,non_production}/foreman.yml to pull hosts and
+  # groups from Red Hat Satellite. Required for ANY playbook run.
+  - name: theforeman.foreman
 
 roles:
   # Community-maintained CIS hardening role for RHEL 9.

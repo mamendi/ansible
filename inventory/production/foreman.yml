@@ -1,0 +1,101 @@
+---
+# =============================================================
+# Red Hat Satellite dynamic inventory -- PRODUCTION
+#
+# Replaces the old static hosts.ini. Hosts, groups and their
+# membership now come from Satellite; nothing is maintained by hand.
+#
+# Requires: ansible-galaxy collection install -r requirements.yml
+#
+# Credentials come from the environment so no secret lands in git:
+#   export SATELLITE_URL=https://satellite.example.com
+#   export SATELLITE_USER=ansible_svc
+#   export SATELLITE_PASSWORD=...
+# =============================================================
+plugin: theforeman.foreman.foreman
+
+url: "{{ lookup('ansible.builtin.env', 'SATELLITE_URL') }}"
+user: "{{ lookup('ansible.builtin.env', 'SATELLITE_USER') }}"
+password: "{{ lookup('ansible.builtin.env', 'SATELLITE_PASSWORD') }}"
+validate_certs: true
+
+# -------------------------------------------------------------
+# This is the prod/non-prod guardrail, and it replaces the old
+# "separate hosts.ini files" safety property. This inventory is
+# physically incapable of returning a host that is not in the
+# Production host collection -- a bad --limit can no longer cross
+# the environment line, because non-prod hosts are never in this
+# inventory to begin with.
+#
+# Add further narrowing here if you ever need it, e.g.:
+#   and os_title ~ "RedHat 9"
+# -------------------------------------------------------------
+host_filters: 'host_collection = "Production"'
+
+want_hostcollections: true
+want_params: true
+want_facts: false
+
+# Cache settings themselves live in ansible.cfg [inventory].
+cache: true
+
+keyed_groups:
+  # -----------------------------------------------------------
+  # Host collections are the primary source of groups.
+  # Names are lowercased and spaces become underscores, so the
+  # collections you have in Satellite become:
+  #
+  #   Production        -> production
+  #   Postgres Servers  -> postgres_servers   (group_vars applies)
+  #   Satellite Servers -> satellite_servers
+  #
+  # Adding a host to a collection in Satellite is all it takes to
+  # bring it into the matching Ansible group.
+  # -----------------------------------------------------------
+  - key: >-
+      foreman_host_collections | map(attribute='name') | map('lower')
+      | map('replace', ' ', '_') | list
+    prefix: ''
+    separator: ''
+
+  # -----------------------------------------------------------
+  # Optional finer-grained grouping via Satellite host parameters,
+  # for groups that have no host collection of their own. Set
+  # these on the host or host group in Satellite; the value is the
+  # literal Ansible group name.
+  #
+  #   ansible_team     -> devops_servers | security_servers
+  #   ansible_function -> web_servers | app_servers | db_servers |
+  #                       security_appliances
+  #
+  # Hosts with neither parameter set simply land in unowned_servers
+  # / unclassified, which makes gaps easy to spot with:
+  #   ansible-inventory -i inventory/production --graph
+  # -----------------------------------------------------------
+  - key: foreman_params.ansible_team | default('unowned_servers')
+    prefix: ''
+    separator: ''
+
+  - key: foreman_params.ansible_function | default('unclassified')
+    prefix: ''
+    separator: ''
+
+  # Satellite host groups, e.g. hg_RHEL9_Production_Web.
+  # Not used by any playbook; handy for ad-hoc --limit.
+  - key: foreman_hostgroup_title | default('none')
+    prefix: hg
+
+groups:
+  # Every host this inventory can see is production by definition
+  # (see host_filters above), so this reproduces the old
+  # [production:children] umbrella group unconditionally.
+  production: true
+
+compose:
+  # Was [production:vars] environment_name=production in hosts.ini.
+  environment_name: "'production'"
+
+  # Hosts are reached by their Satellite FQDN (= inventory_hostname),
+  # which matches the old hosts.ini behaviour and keeps
+  # host_key_checking meaningful. Uncomment to connect by IP instead:
+  # ansible_host: foreman_ip | default(foreman_name, true)

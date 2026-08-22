@@ -1,0 +1,68 @@
+---
+# =============================================================
+# Red Hat Satellite dynamic inventory -- NON-PRODUCTION
+#
+# Same grouping convention as production. The only differences
+# from production/foreman.yml are host_filters and the
+# environment_name that gets composed onto every host.
+#
+# Credentials come from the environment:
+#   export SATELLITE_URL=https://satellite.example.com
+#   export SATELLITE_USER=ansible_svc
+#   export SATELLITE_PASSWORD=...
+# =============================================================
+plugin: theforeman.foreman.foreman
+
+url: "{{ lookup('ansible.builtin.env', 'SATELLITE_URL') }}"
+user: "{{ lookup('ansible.builtin.env', 'SATELLITE_USER') }}"
+password: "{{ lookup('ansible.builtin.env', 'SATELLITE_PASSWORD') }}"
+validate_certs: true
+
+# Mirror image of the production filter: the three non-prod host
+# collections, and never Production.
+host_filters: 'host_collection ^ ("Development", "Stage", "Test")'
+
+want_hostcollections: true
+want_params: true
+want_facts: false
+
+cache: true
+
+keyed_groups:
+  # Host collections -> groups, lowercased with spaces as
+  # underscores. The collections you have in Satellite become:
+  #
+  #   Development       -> development
+  #   Stage             -> stage
+  #   Test              -> test
+  #   Postgres Servers  -> postgres_servers   (group_vars applies)
+  #   Satellite Servers -> satellite_servers
+  #
+  # The environment collections double as the sub-environment
+  # groups the old hosts.ini maintained by hand for --limit.
+  - key: >-
+      foreman_host_collections | map(attribute='name') | map('lower')
+      | map('replace', ' ', '_') | list
+    prefix: ''
+    separator: ''
+
+  # Optional finer-grained grouping via Satellite host parameters --
+  # see the comments in production/foreman.yml.
+  - key: foreman_params.ansible_team | default('unowned_servers')
+    prefix: ''
+    separator: ''
+
+  - key: foreman_params.ansible_function | default('unclassified')
+    prefix: ''
+    separator: ''
+
+  - key: foreman_hostgroup_title | default('none')
+    prefix: hg
+
+groups:
+  # No "Non-Production" collection exists, so the umbrella group is
+  # asserted here rather than derived from a collection.
+  non_production: true
+
+compose:
+  environment_name: "'non_production'"
