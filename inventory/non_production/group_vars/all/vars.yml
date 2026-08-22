@@ -1,0 +1,28 @@
+---
+ansible_user: ansible_svc
+ansible_python_interpreter: /usr/bin/python3.9
+
+environment_tier: non_production
+timezone: "America/Chicago"
+
+ntp_servers:
+  - 0.rhel.pool.ntp.org
+  - 1.rhel.pool.ntp.org
+
+baseline_packages:
+  - chrony
+  - vim-enhanced
+  - tmux
+  - rsync
+  - tar
+  - bash-completion
+  - policycoreutils-python-utils
+  - firewalld
+
+# ---- SNMPv3 credentials for SolarWinds polling ----
+# The real values live encrypted in the sibling vault.yml as vault_*.
+# Use a DIFFERENT credential here than in production -- separate vaults
+# with separate passwords is the whole point of the per-environment split.
+snmpv3_user: "{{ vault_snmpv3_user }}"
+snmpv3_auth_pass: "{{ vault_snmpv3_auth_pass }}"
+snmpv3_priv_pass: "{{ vault_snmpv3_priv_pass }}"

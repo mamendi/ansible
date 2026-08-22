@@ -8,7 +8,8 @@ ifneq (,$(wildcard $(VAULT_PASS_FILE)))
 VAULT_OPT = --vault-password-file $(VAULT_PASS_FILE)
 endif
 
-.PHONY: ping baseline team-access patch hardening firewall deploy site check-prod-guard
+.PHONY: ping baseline team-access patch hardening firewall deploy site solarwinds \
+        check-prod-guard check-satellite-env inventory refresh-inventory
 
 # Simple guard so `make patch` (no ENV) never silently defaults to prod
 check-prod-guard:
@@ -17,26 +18,48 @@ check-prod-guard:
 		[ "$$ans" = "yes" ] || (echo "Aborted." && exit 1); \
 	fi
 
-ping:
-	ansible all -i $(INV) -m ping
+# Inventory now comes from Satellite, so a missing credential means an
+# empty host list rather than an obvious error. Fail loudly up front.
+check-satellite-env:
+	@for v in SATELLITE_URL SATELLITE_USER SATELLITE_PASSWORD; do \
+		eval "val=\$$$$v"; \
+		[ -n "$$val" ] || (echo "$$v is not set -- source your .satellite_env first." && exit 1); \
+	done
 
-baseline: check-prod-guard
+# Show what Satellite is actually returning, and which groups each
+# host landed in. Run this after changing host collections.
+# VAULT_OPT is needed even here: group_vars/all/vault.yml is encrypted,
+# and parsing the inventory means loading those vars.
+inventory: check-satellite-env
+	ansible-inventory -i $(INV) --graph $(VAULT_OPT)
+
+# Same, but bypass the 15-minute inventory cache.
+refresh-inventory: check-satellite-env
+	ansible-inventory -i $(INV) --graph --flush-cache $(VAULT_OPT)
+
+ping: check-satellite-env
+	ansible all -i $(INV) -m ping $(VAULT_OPT)
+
+baseline: check-satellite-env check-prod-guard
 	ansible-playbook -i $(INV) playbooks/baseline.yml $(VAULT_OPT)
 
-team-access: check-prod-guard
+team-access: check-satellite-env check-prod-guard
 	ansible-playbook -i $(INV) playbooks/team_access.yml $(VAULT_OPT)
 
-patch: check-prod-guard
+patch: check-satellite-env check-prod-guard
 	ansible-playbook -i $(INV) playbooks/patch_rhel9.yml $(VAULT_OPT)
 
-hardening: check-prod-guard
+hardening: check-satellite-env check-prod-guard
 	ansible-playbook -i $(INV) playbooks/hardening.yml $(VAULT_OPT)
 
-firewall: check-prod-guard
+firewall: check-satellite-env check-prod-guard
 	ansible-playbook -i $(INV) playbooks/firewall.yml $(VAULT_OPT)
 
-deploy: check-prod-guard
+deploy: check-satellite-env check-prod-guard
 	ansible-playbook -i $(INV) playbooks/deploy_app.yml $(VAULT_OPT)
 
-site: check-prod-guard
+site: check-satellite-env check-prod-guard
 	ansible-playbook -i $(INV) playbooks/site.yml $(VAULT_OPT)
+
+solarwinds: check-satellite-env check-prod-guard
+	ansible-playbook -i $(INV) playbooks/solarwinds_install.yml $(VAULT_OPT)

@@ -5,5 +5,7 @@ __pycache__/
 .vagrant/
 *.swp
 /tmp/ansible_facts_cache/
+/tmp/ansible_inventory_cache/
+.satellite_env
 .DS_Store
 {inventory/
